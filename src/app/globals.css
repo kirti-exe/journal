@@ -15,3 +15,10 @@
 html, body { background: var(--bg); color: var(--fg); }
 body { font-family: var(--font-inter), system-ui, sans-serif; }
 .writing { font-family: var(--font-lora), Georgia, serif; line-height: 1.8;}
+
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) {
+    --bg: #0b0b0b; --surface: #141414; --fg: #ededed;
+    --mmuted: #8a8a8a; --line: #262626;
+  }
+}
