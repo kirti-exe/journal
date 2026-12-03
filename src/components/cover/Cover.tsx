@@ -2,41 +2,49 @@
 import { motion } from 'framer-motion';
 import type { User } from '@/types/models';
 
+const EASE = [0.22, 0.61, 0.36, 1] as const;
+const HIDE_BACK = { backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' } as const;
+
 export function Cover({ user, open, onOpen }: { user: User; open: boolean; onOpen: () => void }) {
   return (
-    <div
-      className="pointer-events-none fixed inset-0 z-20 grid place-items-center p-6"
-      style={{ perspective: 2000 }}
+    <motion.div
+      className="absolute inset-0 z-10 origin-left md:left-1/2"
+      style={{ transformStyle: 'preserve-3d', pointerEvents: open ? 'none' : 'auto' }}
+      initial={false}
+      animate={{ rotateY: open ? -180 : 0 }}
+      transition={{ duration: 0.9, ease: EASE }}
     >
-      <motion.button
-        type="button"
+      {/* outside of the cover */}
+      <div
+        role="button"
+        tabIndex={open ? -1 : 0}
         aria-label="Open journal"
         onClick={onOpen}
-        tabIndex={open ? -1 : 0}
-        className="relative aspect-[3/4] w-full max-w-[340px] origin-left cursor-pointer overflow-hidden rounded-l-sm rounded-r-md text-left shadow-2xl sm:max-w-[400px]"
-        style={{ background: 'var(--cover)', pointerEvents: open ? 'none' : 'auto' }}
-        initial={false}
-        animate={open ? { rotateY: -115, opacity: 0 } : { rotateY: 0, opacity: 1 }}
-        transition={{
-          duration: 0.9,
-          ease: [0.22, 0.61, 0.36, 1],
-          opacity: { duration: 0.4, delay: open ? 0.5 : 0 },
-        }}
-        whileHover={open ? undefined : { y: -4 }}
-        whileTap={open ? undefined : { scale: 0.99 }}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen()}
+        className="absolute inset-0 cursor-pointer overflow-hidden rounded-r-md rounded-l-sm shadow-2xl transition-[filter] duration-300 hover:brightness-110"
+        style={{ background: 'var(--cover)', ...HIDE_BACK }}
       >
-        {/* spine */}
-        <span className="absolute inset-y-0 left-0 w-4 bg-black/25" aria-hidden />
-        <span className="absolute inset-y-0 left-4 w-px bg-white/10" aria-hidden />
-
-        <span className="absolute inset-x-12 top-1/3 flex flex-col gap-3 text-white/90">
-          <span className="font-serif text-4xl tracking-tight">Journal</span>
-          <span className="h-px w-10 bg-white/40" />
+        <span className="absolute inset-y-0 left-0 w-5 bg-black/25" aria-hidden />
+        <span className="absolute inset-y-0 left-5 w-px bg-white/10" aria-hidden />
+        <span className="absolute inset-y-6 left-10 right-6 border border-white/15" aria-hidden />
+        <span className="absolute inset-x-16 top-[38%] flex flex-col gap-3 text-white/90">
+          <span className="font-serif text-5xl tracking-tight">Journal</span>
+          <span className="h-px w-12 bg-white/40" />
           <span className="text-xs text-white/50">
             {user.name ? `${user.name}’s journal` : 'Tap to open'}
           </span>
         </span>
-      </motion.button>
-    </div>
+      </div>
+
+      {/* inside of the cover: blank paper that lands on the left page, then fades out */}
+      <motion.div
+        aria-hidden
+        className="absolute inset-0 rounded-l-md border border-line bg-paper"
+        style={{ rotateY: 180, ...HIDE_BACK }}
+        initial={false}
+        animate={{ opacity: open ? 0 : 1 }}
+        transition={{ duration: 0.3, delay: open ? 0.85 : 0 }}
+      />
+    </motion.div>
   );
 }

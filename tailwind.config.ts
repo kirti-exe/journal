@@ -6,6 +6,7 @@ const config: Config = {
     extend: {
       colors: {
         bg: 'var(--bg)', surface: 'var(--surface)', fg: 'var(--fg)', 
+        paper: 'var(--paper)', paperLine: 'var(--paper-line)',
         muted: 'var(--muted)', line: 'var(--line)', accent: 'var(--accent)',
       },
       fontFamily: {
