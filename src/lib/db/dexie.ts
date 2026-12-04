@@ -21,6 +21,10 @@ export class JournalDB extends Dexie {
       workoutLogs: 'id, date, exercise',
       stickyNotes: 'id, pageId',
     });
+
+    this.version(2).stores({
+      workoutLogs: 'id, date, exercise, pageId',
+    });
   }
 }
 

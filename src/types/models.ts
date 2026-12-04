@@ -78,3 +78,5 @@ export interface StickyNote {
   z: number;
   updatedAt: number;
 }
+
+export type View = 'home' | 'sections';
