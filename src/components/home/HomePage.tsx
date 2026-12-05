@@ -27,7 +27,6 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
   const sections = useSections();
   const date = new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  // Toolbar and tabs stay hidden while the journal is closed, then fade in after the cover opens.
   const reveal = open ? 'opacity-100 delay-700' : 'pointer-events-none opacity-0';
   const tab = 'bg-paper md:rounded-l-none md:border-l-0';
 
@@ -57,7 +56,7 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
     </>
   );
 
-  // While writing the right page lists sections so you can jump between them.
+  // While writing, the right page lists sections so you can jump between them.
   const switcher = (
     <section aria-label="Jump to section">
       <h2 className="mb-2 font-serif text-2xl">Sections</h2>
@@ -70,15 +69,15 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
               className="writing flex h-11 w-full items-center gap-3 border-b border-paperLine text-left leading-none transition-colors duration-200 hover:text-muted"
             >
               <span className="size-2.5 shrink-0 rounded-full border border-line" style={{ background: s.color ?? 'transparent' }} />
-              {s.title} 
-            </button> 
+              {s.title}
+            </button>
           </li>
         ))}
       </ul>
     </section>
   );
 
-  const left = 
+  const left =
     view === 'home' ? homeLeft
     : view === 'sections' ? <SectionsList sections={sections} onOpen={onOpenSection} />
     : pageId ? <PageEditor key={pageId} pageId={pageId} />
@@ -88,7 +87,6 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
 
   return (
     <div className="relative flex min-h-dvh flex-col justify-center px-4 py-16 md:px-24">
-      {/* Outside the book, not part of the paper. */}
       <div className={`absolute right-5 top-5 flex gap-2 transition-opacity duration-300 ${reveal}`}>
         <SettingsMenu user={user} />
         <Button onClick={onClose}>Close journal</Button>

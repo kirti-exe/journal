@@ -10,7 +10,7 @@ export function JournalShell() {
   const user = useUser();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>('home');
-  const [pageId, setPageId] = useState<string | null>(null)
+  const [pageId, setPageId] = useState<string | null>(null);
 
   useApplyTheme(user);
 
