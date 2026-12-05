@@ -6,7 +6,7 @@ import { repo } from "@/lib/db/repository";
 const ROW = 'group flex h-11 items-center gap-3 border-b border-paperline';
 const ICON = 'px-1.5 text-muted transition-colors duration-200 hover:text-fg disabled:opacity-30 disabled:hover:text-muted';
 
-export function SectionsList({ sections }: { sections: Section[] }){
+export function SectionsList({ sections, onOpen}: { sections: Section[]; onOpen: (id: string) => void }){
     const [confirmId, setConfirmId] = useState<string | null>(null);
 
     return(
@@ -27,6 +27,9 @@ export function SectionsList({ sections }: { sections: Section[] }){
                             onBlur={(e) => repo.updateSection(s.id, { title: e.target.value.trim() || s.title })}
                             className="writing min-w-0 flex-1 bg-transparent leading-none outline-none" />
                         
+                        <button type="button" onClick={() => onOpen(s.id)}
+                            className="text-xs text-muted transition-colors duration-200 hover:text-fg">Open</button>
+
                         <div className="flex item-center text-xs opacity-0 transition-opacity duration-200 group-hover:opacity-100 focus-within:opacity-100">
                             <button type="button" className={ICON} disabled={i === 0} aria-label="Move up"
                                 onClick={() => repo.moveSection(s.id, -1)}>↑</button>

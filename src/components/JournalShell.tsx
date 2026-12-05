@@ -10,13 +10,22 @@ export function JournalShell() {
   const user = useUser();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>('home');
+  const [pageId, setPageId] = useState<string | null>(null)
 
   useApplyTheme(user);
 
-  // Create Daily Journal and Free Notes on first run.
   useEffect(() => {
     repo.ensureDefaultSections();
   }, []);
+
+  const openSection = async (sectionId: string) => {
+    try {
+      setPageId(await repo.openSectionPage(sectionId));
+      setView('page');
+    } catch (err) {
+      console.error('Could not open section:', err);
+    }
+  };
 
   if (!user) return <div className="min-h-dvh" />;
 
@@ -26,7 +35,9 @@ export function JournalShell() {
         user={user}
         open={open}
         view={view}
+        pageId={pageId}
         onNavigate={setView}
+        onOpenSection={openSection}
         onOpen={() => setOpen(true)}
         onClose={() => {
           setOpen(false);

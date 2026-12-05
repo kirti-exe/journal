@@ -10,17 +10,20 @@ import { GoalsToday } from './GoalsToday';
 import { SettingsMenu } from './SettingsMenu';
 import { SectionsList } from '../sections/SectionsList';
 import { NewSection } from '../sections/NewSection';
+import { PageEditor } from '../editor/PageEditor';
 
 type Props = {
   user: User;
   open: boolean;
   view: View;
+  pageId: string | null;
   onNavigate: (v: View) => void;
+  onOpenSection: (sectionId: string) => void;
   onOpen: () => void;
   onClose: () => void;
 };
 
-export function HomePage({ user, open, view, onNavigate, onOpen, onClose }: Props) {
+export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, onOpen, onClose }: Props) {
   const sections = useSections();
   const date = new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -33,18 +36,9 @@ export function HomePage({ user, open, view, onNavigate, onOpen, onClose }: Prop
       aria-label="Journal"
       className={`mt-10 flex gap-2 transition-opacity duration-300 md:absolute md:left-full md:top-12 md:mt-0 md:flex-col ${reveal}`}
     >
-      <Button disabled title="Coming in Phase 3" className={tab}>
-        Calendar
-      </Button>
-      {view === 'home' ? (
-        <Button onClick={() => onNavigate('sections')} className={tab}>
-          Sections
-        </Button>
-      ) : (
-        <Button onClick={() => onNavigate('home')} className={tab}>
-          Home
-        </Button>
-      )}
+      <Button disabled title="Coming in Phase 3" className={tab}>Calendar</Button>
+      {view !== 'home' && <Button onClick={() => onNavigate('home')} className={tab}>Home</Button>}
+      {view !== 'sections' && <Button onClick={() => onNavigate('sections')} className={tab}>Sections</Button>}
     </nav>
   );
 
@@ -63,6 +57,35 @@ export function HomePage({ user, open, view, onNavigate, onOpen, onClose }: Prop
     </>
   );
 
+  // While writing the right page lists sections so you can jump between them.
+  const switcher = (
+    <section aria-label="Jump to section">
+      <h2 className="mb-2 font-serif text-2xl">Sections</h2>
+      <ul>
+        {sections.map((s) => (
+          <li key={s.id}>
+            <button
+              type="button"
+              onClick={() => onOpenSection(s.id)}
+              className="writing flex h-11 w-full items-center gap-3 border-b border-paperLine text-left leading-none transition-colors duration-200 hover:text-muted"
+            >
+              <span className="size-2.5 shrink-0 rounded-full border border-line" style={{ background: s.color ?? 'transparent' }} />
+              {s.title} 
+            </button> 
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
+  const left = 
+    view === 'home' ? homeLeft
+    : view === 'sections' ? <SectionsList sections={sections} onOpen={onOpenSection} />
+    : pageId ? <PageEditor key={pageId} pageId={pageId} />
+    : null;
+
+  const right = view === 'home' ? homeRight : view === 'sections' ? <NewSection /> : switcher;
+
   return (
     <div className="relative flex min-h-dvh flex-col justify-center px-4 py-16 md:px-24">
       {/* Outside the book, not part of the paper. */}
@@ -74,13 +97,8 @@ export function HomePage({ user, open, view, onNavigate, onOpen, onClose }: Prop
       <Book
         open={open}
         cover={<Cover user={user} open={open} onOpen={onOpen} />}
-        left={view === 'home' ? homeLeft : <SectionsList sections={sections} />}
-        right={
-          <>
-            {view === 'home' ? homeRight : <NewSection />}
-            {tabs}
-          </>
-        }
+        left={left}
+        right={<>{right}{tabs}</>}
       />
     </div>
   );
