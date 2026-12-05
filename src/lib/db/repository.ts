@@ -1,6 +1,7 @@
 import { db } from './dexie';
 import { TEMPLATES } from '../templates';
 import type { User, Goal, GoalLog, Section, SectionKind, Page } from '@/types/models';
+import { dateKey } from '../date';
 
 /**
  * The UI talks ONLY to this interface, never to Dexie directly.
@@ -22,6 +23,10 @@ export interface JournalRepository {
   updateSection(id: string, patch: Partial<Pick<Section, 'title' | 'color'>>): Promise<void>;
   moveSection(id: string, dir: -1 | 1): Promise<void>;
   removeSection(id: string): Promise<void>;
+
+  openSectionPage(sectionId: string): Promise<string>;
+  getPage(id: string): Promise<Page | undefined>;
+  savePage(id: string, content: unknown, plainText: string): Promise<void>;
 }
 
 const uid = () => crypto.randomUUID();
@@ -134,6 +139,40 @@ class LocalRepository implements JournalRepository {
       await db.pages.bulkDelete(pageIds);
       await db.sections.delete(id);
     });
+  }
+
+  // Returns the page id to shwo for a section, creating it if needed.
+  async openSectionPage(sectionId: string){
+    const section = await db.sections.get(sectionId);
+    if(!section) throw new Error('Section not found');
+
+    return db.transaction('rw', db.pages, async () => {
+      if(section.kind === 'daily'){
+        // Daily Journal: one page per date. Find todays page, or start it.
+        const date = dateKey();
+        const pages = await db.pages.where('sectionId').equals(sectionId).toArray();
+        const today = pages.find((p) => p.date === date);
+        if(today) return today.id;
+        const title = new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
+        const page: Page = { ...this.newPage(sectionId, 'daily', title), date };
+        await db.pages.add(page);
+        return page.id;
+      }
+      // Every other section: its first page.
+      const[first] = await db.pages.where('sectionId').equals(sectionId).sortBy('createdAt');
+      if(first) return first.id;
+      const page = this.newPage(sectionId, section.kind, section.title);
+      await db.pages.add(page);
+      return page.id;
+    });
+  }
+
+  async getPage(id: string) {
+    return db.pages.get(id);
+  }
+
+  async savePage(id: string, content: unknown, plainText: string){
+    await db.pages.update(id, { content, plainText, updatedAt: Date.now() });
   }
 }
 
