@@ -31,10 +31,7 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
   const tab = 'bg-paper md:rounded-l-none md:border-l-0';
 
   const tabs = (
-    <nav
-      aria-label="Journal"
-      className={`mt-10 flex gap-2 transition-opacity duration-300 md:absolute md:left-full md:top-12 md:mt-0 md:flex-col ${reveal}`}
-    >
+    <nav aria-label="Journal" className={`mt-4 flex gap-2 transition-opacity duration-300 md:mt-0 md:flex-col ${reveal}`}>
       <Button disabled title="Coming in Phase 3" className={tab}>Calendar</Button>
       {view !== 'home' && <Button onClick={() => onNavigate('home')} className={tab}>Home</Button>}
       {view !== 'sections' && <Button onClick={() => onNavigate('sections')} className={tab}>Sections</Button>}
@@ -56,7 +53,6 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
     </>
   );
 
-  // While writing, the right page lists sections so you can jump between them.
   const switcher = (
     <section aria-label="Jump to section">
       <h2 className="mb-2 font-serif text-2xl">Sections</h2>
@@ -94,9 +90,11 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
 
       <Book
         open={open}
+        flipKey={`${view}:${view === 'page' ? pageId : ''}`}
         cover={<Cover user={user} open={open} onOpen={onOpen} />}
         left={left}
-        right={<>{right}{tabs}</>}
+        right={right}
+        tabs={tabs}
       />
     </div>
   );

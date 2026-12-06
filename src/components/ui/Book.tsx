@@ -1,9 +1,16 @@
 'use client';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 
 const EASE = [0.22, 0.61, 0.36, 1] as const;
-const PAGE = 'relative min-h-[680px] rounded-md border border-line bg-paper p-8 md:p-14';
+const FLIP = 0.8; // seconds
+
+const BOX = 'overflow-y-auto border border-line bg-paper p-8 md:p-14';
+const PAGE = `relative ${BOX} md:h-[720px] md:max-h-[calc(100dvh-7rem)]`; // takes part in layout
+const FACE = `absolute inset-0 ${BOX}`; // fills a leaf
+const HIDE = { backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' } as const;
+
+type Leaf = { id: number; front: ReactNode; frozen: ReactNode };
 
 function useIsDesktop() {
   const [desktop, setDesktop] = useState(true);
@@ -17,52 +24,138 @@ function useIsDesktop() {
   return desktop;
 }
 
-export function Book({
-  left, right, cover, open,
-}: { left: ReactNode; right: ReactNode; cover: ReactNode; open: boolean }) {
+interface Props {
+  left: ReactNode;
+  right: ReactNode;
+  tabs: ReactNode;
+  cover: ReactNode;
+  open: boolean;
+  /** Change this value to turn a page. */
+  flipKey: string;
+}
+
+export function Book({ left, right, tabs, cover, open, flipKey }: Props) {
   const desktop = useIsDesktop();
 
+  // leaves[0] is the page resting on the left. Newer leaves are turning over it.
+  const [leaves, setLeaves] = useState<Leaf[]>([{ id: 0, front: null, frozen: null }]);
+  const [trackedKey, setTrackedKey] = useState(flipKey);
+  const nextId = useRef(1);
+  const committed = useRef({ left, right }); // what the book showed last render
+
+  // flipKey changed: start a new leaf. Done during render so there is no one-frame flash.
+  if (trackedKey !== flipKey) {
+    setTrackedKey(flipKey);
+    if (open && desktop) {
+      const prev = committed.current;
+      const id = nextId.current++;
+      setLeaves((ls) => [
+        ...ls.slice(0, -1),
+        { ...ls[ls.length - 1], frozen: prev.left }, // the page being covered stops updating
+        { id, front: prev.right, frozen: null },
+      ]);
+    }
+  }
+  useEffect(() => {
+    committed.current = { left, right };
+  });
+
+  // A leaf landed: drop the pages under it and its no-longer-needed front face.
+  const landed = (id: number) =>
+    setLeaves((ls) => {
+      if (!ls.some((l) => l.id < id) && ls.find((l) => l.id === id)?.front === null) return ls;
+      return ls.filter((l) => l.id >= id).map((l) => (l.id === id ? { ...l, front: null } : l));
+    });
+
   return (
-    // Closed: shift left by 25% of the book so the single cover is centered.
+    // Closed: shift left by 25% so the single cover is centered.
     <motion.div
-      className="mx-auto max-w-[1400px]"
+      className="mx-auto w-full max-w-[1400px]"
       initial={false}
       animate={{ x: desktop && !open ? '-25%' : '0%' }}
       transition={{ duration: 0.9, ease: EASE }}
     >
       <div className="relative grid gap-4 md:grid-cols-2 md:gap-0" style={{ perspective: 2500 }}>
-        {/* shadow of the open book; fades in as it opens */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 transition-opacity duration-700"
           style={{ boxShadow: 'var(--book-shadow)', opacity: open ? 1 : 0 }}
         />
 
-        {/* left page: hidden while closed, appears once the cover has passed over it */}
-        <motion.section
-          className={`${PAGE} md:rounded-r-none`}
-          initial={false}
-          animate={{ opacity: open ? 1 : 0 }}
-          transition={{ duration: 0.4, delay: open ? 0.55 : 0.35 }}
-          style={{ pointerEvents: open ? 'auto' : 'none' }}
-        >
-          {left}
-        </motion.section>
-
-        <section className={`${PAGE} md:rounded-l-none`}>{right}</section>
+        {desktop ? (
+          <>
+            <section className={`${PAGE} rounded-r-md md:col-start-2`}>{right}</section>
+            {leaves.map((leaf, i) => (
+              <LeafView
+                key={leaf.id}
+                leaf={leaf}
+                content={i === leaves.length - 1 ? left : leaf.frozen}
+                open={open}
+                onLanded={landed}
+              />
+            ))}
+          </>
+        ) : (
+          <>
+            <motion.section
+              className={`${PAGE} rounded-md`}
+              initial={false}
+              animate={{ opacity: open ? 1 : 0 }}
+              transition={{ duration: 0.4, delay: open ? 0.55 : 0.35 }}
+              style={{ pointerEvents: open ? 'auto' : 'none' }}
+            >
+              {left}
+            </motion.section>
+            <section className={`${PAGE} rounded-md`}>{right}</section>
+          </>
+        )}
 
         {/* fold in the middle */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-20 -translate-x-1/2 transition-opacity duration-700 md:block"
-          style={{
-            background: 'linear-gradient(to right, transparent, var(--spine), transparent)',
-            opacity: open ? 1 : 0,
-          }}
+          style={{ background: 'linear-gradient(to right, transparent, var(--spine), transparent)', opacity: open ? 1 : 0 }}
         />
+
+        {/* bookmark tabs: outside the pages, so they never turn with a leaf */}
+        <div className="md:absolute md:left-full md:top-12">{tabs}</div>
 
         {cover}
       </div>
+    </motion.div>
+  );
+}
+
+function LeafView({
+  leaf, content, open, onLanded,
+}: { leaf: Leaf; content: ReactNode; open: boolean; onLanded: (id: number) => void }) {
+  const resting = leaf.id === 0; // the first leaf starts already on the left
+  return (
+    <motion.div
+      className="absolute inset-y-0 left-1/2 right-0 origin-left"
+      style={{ transformStyle: 'preserve-3d' }}
+      initial={{ rotateY: resting ? -180 : 0 }}
+      animate={{ rotateY: -180 }}
+      transition={{ duration: resting ? 0 : FLIP, ease: EASE }}
+      onAnimationComplete={() => onLanded(leaf.id)}
+    >
+      {/* front: the old right page, turning away */}
+      {leaf.front && (
+        <div className={`${FACE} rounded-r-md`} style={HIDE} aria-hidden>
+          {leaf.front}
+        </div>
+      )}
+
+      {/* back: the new left page. This element is the left page from now on. */}
+      <motion.div
+        className={`${FACE} rounded-l-md`}
+        style={{ rotateY: 180, pointerEvents: open ? 'auto' : 'none', ...HIDE }}
+        initial={false}
+        animate={{ opacity: open ? 1 : 0 }}
+        transition={{ duration: 0.4, delay: open ? 0.55 : 0.35 }}
+      >
+        {content}
+      </motion.div>
     </motion.div>
   );
 }
