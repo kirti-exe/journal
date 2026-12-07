@@ -11,6 +11,7 @@ const FACE = `absolute inset-0 ${BOX}`; // fills a leaf
 const HIDE = { backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' } as const;
 
 type Leaf = { id: number; front: ReactNode; frozen: ReactNode };
+type Back = { id: number; oldLeft: ReactNode; oldRight: ReactNode };
 
 function useIsDesktop() {
   const [desktop, setDesktop] = useState(true);
@@ -32,35 +33,46 @@ interface Props {
   open: boolean;
   /** Change this value to turn a page. */
   flipKey: string;
+  /** Depth of the current view. A lower number than before turns the page backward. */
+  rank: number;
 }
 
-export function Book({ left, right, tabs, cover, open, flipKey }: Props) {
+export function Book({ left, right, tabs, cover, open, flipKey, rank }: Props) {
   const desktop = useIsDesktop();
 
   // leaves[0] is the page resting on the left. Newer leaves are turning over it.
   const [leaves, setLeaves] = useState<Leaf[]>([{ id: 0, front: null, frozen: null }]);
+  // A backward turn: the old left page swings over to the right.
+  const [back, setBack] = useState<Back | null>(null);
   const [trackedKey, setTrackedKey] = useState(flipKey);
+  const [trackedRank, setTrackedRank] = useState(rank);
   const nextId = useRef(1);
   const committed = useRef({ left, right }); // what the book showed last render
 
   // flipKey changed: start a new leaf. Done during render so there is no one-frame flash.
   if (trackedKey !== flipKey) {
     setTrackedKey(flipKey);
+    setTrackedRank(rank);
     if (open && desktop) {
       const prev = committed.current;
       const id = nextId.current++;
-      setLeaves((ls) => [
-        ...ls.slice(0, -1),
-        { ...ls[ls.length - 1], frozen: prev.left }, // the page being covered stops updating
-        { id, front: prev.right, frozen: null },
-      ]);
+      if(rank < trackedRank){
+        setBack({ id, oldLeft: prev.left, oldRight: prev.right });
+      } else {
+        setBack(null);
+        setLeaves((ls) => [
+          ...ls.slice(0, -1),
+          { ...ls[ls.length - 1], frozen: prev.left }, // the page being covered stops updating
+          { id, front: prev.right, frozen: null },
+        ]);
+      }
     }
   }
   useEffect(() => {
     committed.current = { left, right };
   });
 
-  // A leaf landed: drop the pages under it and its no-longer-needed front face.
+  // A forward leaf landed: drop the pages under it and its no-longer-needed front face.
   const landed = (id: number) =>
     setLeaves((ls) => {
       if (!ls.some((l) => l.id < id) && ls.find((l) => l.id === id)?.front === null) return ls;
@@ -84,7 +96,8 @@ export function Book({ left, right, tabs, cover, open, flipKey }: Props) {
 
         {desktop ? (
           <>
-            <section className={`${PAGE} rounded-r-md md:col-start-2`}>{right}</section>
+            {/* While a backward leaf is turning. the old right page stays put until it is covered */}
+            <section className={`${PAGE} rounded-r-md md:col-start-2`}>{back ? back.oldRight : right}</section>
             {leaves.map((leaf, i) => (
               <LeafView
                 key={leaf.id}
@@ -94,6 +107,15 @@ export function Book({ left, right, tabs, cover, open, flipKey }: Props) {
                 onLanded={landed}
               />
             ))}
+
+            {back && (
+              <BackLeaf
+                key={back.id}
+                back={back}
+                right={right}
+                onLanded={() => setBack((b) => (b && b.id === back.id ? null : b))}
+              />
+            )}
           </>
         ) : (
           <>
@@ -158,4 +180,30 @@ function LeafView({
       </motion.div>
     </motion.div>
   );
+}
+
+/** Backward turn: the old left page swings onto the right. The front face becomes the new right page. */
+function BackLeaf({
+  back, right, onLanded,
+}: { back: Back; right: ReactNode; onLanded: () => void }){
+  return (
+    <motion.div
+      className="absolute inset-y-0 left-1/2 right-0 origin-left"
+      style={{ transformStyle: 'preserve-3d' }}
+      initial={{ rotateY: -100 }}
+      animate={{ rotateY: 0 }}
+      transition={{ duration: FLIP, ease: EASE }}
+      onAnimationComplete={onLanded}
+    >
+      {/* front: the new right page, visible once the leaf has landed */}
+      <div className={`${FACE} rounded-r-md`} style={HIDE}>
+        {right}
+      </div>
+
+      {/* back: the old left page, lifting off the left side */}
+      <div className={`${FACE} rounded-l-md`} style={{ rotateY: 180, ...HIDE }} aria-hidden>
+        {back.oldLeft}
+      </div>
+    </motion.div>
+  )
 }

@@ -81,6 +81,8 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
 
   const right = view === 'home' ? homeRight : view === 'sections' ? <NewSection /> : switcher;
 
+  const rank = view === 'home' ? 0 : view === 'sections' ? 1 : 2;
+
   return (
     <div className="relative flex min-h-dvh flex-col justify-center px-4 py-16 md:px-24">
       <div className={`absolute right-5 top-5 flex gap-2 transition-opacity duration-300 ${reveal}`}>
@@ -91,6 +93,7 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
       <Book
         open={open}
         flipKey={`${view}:${view === 'page' ? pageId : ''}`}
+        rank={rank}
         cover={<Cover user={user} open={open} onOpen={onOpen} />}
         left={left}
         right={right}
