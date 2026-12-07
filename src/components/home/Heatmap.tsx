@@ -1,16 +1,10 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
 import { useGoalLogs, useGoals } from '@/hooks/useJournalData';
-import { dateKey } from '@/lib/date';
+import { dayStat, indexDone, type Level } from '@/lib/goals';
 
-type Day = { key: string; row: number; lvl: number; text: string };
+type Day = { key: string; row: number; lvl: Level; text: string };
 type Month = { name: string; days: Day[] };
-
-const level = (done: number, total: number) => {
-  if (!total || !done) return 0;
-  const r = done / total;
-  return r >= 1 ? 4 : r > 0.66 ? 3 : r > 0.33 ? 2 : 1;
-};
 
 export function Heatmap() {
   const goals = useGoals();
@@ -19,36 +13,25 @@ export function Heatmap() {
   const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
 
   const months = useMemo(() => {
-    const doneBy = new Map<string, Set<string>>();
-    logs.forEach((l) => {
-      if (!l.done) return;
-      if (!doneBy.has(l.date)) doneBy.set(l.date, new Set());
-      doneBy.get(l.date)!.add(l.goalId);
-    });
-
+    const doneBy = indexDone(logs);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const year = today.getFullYear();
     const out: Month[] = [];
 
-    // January up to the current month. Future months do not exist yet.
+    // January up to the current month. The current month stops at today, so it grows a square a day.
     for (let m = 0; m <= today.getMonth(); m++) {
-      // The current month stops at today, so it grows one square a day.
       const last = m === today.getMonth() ? today.getDate() : new Date(year, m + 1, 0).getDate();
       const days: Day[] = [];
       for (let n = 1; n <= last; n++) {
         const d = new Date(year, m, n);
-        const key = dateKey(d);
-        const scheduled = goals.filter(
-          (g) => g.createdAt <= d.getTime() + 86400000 && (!g.days.length || g.days.includes(d.getDay())),
-        );
-        const done = scheduled.filter((g) => doneBy.get(key)?.has(g.id)).length;
+        const s = dayStat(goals, doneBy, d);
         const when = d.toLocaleDateString('en', { month: 'short', day: 'numeric' });
         days.push({
-          key,
+          key: s.key,
           row: d.getDay() + 1,
-          lvl: level(done, scheduled.length),
-          text: scheduled.length ? `${when}: ${done} of ${scheduled.length} goals` : `${when}: no goals`,
+          lvl: s.level,
+          text: s.total ? `${when}: ${s.done} of ${s.total} goals` : `${when}: no goals`,
         });
       }
       out.push({ name: new Date(year, m, 1).toLocaleString('en', { month: 'long' }), days });
@@ -89,8 +72,11 @@ export function Heatmap() {
       <div className="mt-8 flex items-center gap-1.5 text-xs text-muted">
         Less
         {[0, 1, 2, 3, 4].map((l) => (
-          <span key={l} className="size-[11px] rounded-[2px] border border-line"
-            style={{ background: `var(--heat-${l})`, borderColor: l ? 'transparent' : undefined }} />
+          <span
+            key={l}
+            className="size-[11px] rounded-[2px] border border-line"
+            style={{ background: `var(--heat-${l})`, borderColor: l ? 'transparent' : undefined }}
+          />
         ))}
         More
       </div>

@@ -6,8 +6,10 @@ import { Button } from '../ui/Button';
 import { Cover } from '../cover/Cover';
 import { Profile } from './Profile';
 import { Heatmap } from './Heatmap';
+import { StreakStats } from './StreakStats';
 import { GoalsToday } from './GoalsToday';
 import { SettingsMenu } from './SettingsMenu';
+import { GoalsManager } from '../goals/GoalsManager';
 import { SectionsList } from '../sections/SectionsList';
 import { NewSection } from '../sections/NewSection';
 import { PageEditor } from '../editor/PageEditor';
@@ -32,8 +34,9 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
 
   const tabs = (
     <nav aria-label="Journal" className={`mt-4 flex gap-2 transition-opacity duration-300 md:mt-0 md:flex-col ${reveal}`}>
-      <Button disabled title="Coming in Phase 3" className={tab}>Calendar</Button>
+      <Button disabled title="Coming in the next step" className={tab}>Calendar</Button>
       {view !== 'home' && <Button onClick={() => onNavigate('home')} className={tab}>Home</Button>}
+      {view !== 'goals' && <Button onClick={() => onNavigate('goals')} className={tab}>Goals</Button>}
       {view !== 'sections' && <Button onClick={() => onNavigate('sections')} className={tab}>Sections</Button>}
     </nav>
   );
@@ -50,6 +53,7 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
     <>
       <h2 className="mb-6 font-serif text-2xl">{new Date().getFullYear()}</h2>
       <Heatmap />
+      <StreakStats user={user} />
     </>
   );
 
@@ -75,13 +79,19 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
 
   const left =
     view === 'home' ? homeLeft
+    : view === 'goals' ? <GoalsManager />
     : view === 'sections' ? <SectionsList sections={sections} onOpen={onOpenSection} />
     : pageId ? <PageEditor key={pageId} pageId={pageId} />
     : null;
 
-  const right = view === 'home' ? homeRight : view === 'sections' ? <NewSection /> : switcher;
+  const right =
+    view === 'home' ? homeRight
+    : view === 'goals' ? <GoalsToday />
+    : view === 'sections' ? <NewSection />
+    : switcher;
 
-  const rank = view === 'home' ? 0 : view === 'sections' ? 1 : 2;
+  // Home is the front, Goals and Sections sit one level in, a page is deepest. Going to a lower number turns backward.
+  const rank = view === 'home' ? 0 : view === 'page' ? 2 : 1;
 
   return (
     <div className="relative flex min-h-dvh flex-col justify-center px-4 py-16 md:px-24">

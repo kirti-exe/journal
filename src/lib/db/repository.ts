@@ -16,6 +16,7 @@ export interface JournalRepository {
   addGoal(title: string, days?: number[]): Promise<void>;
   setGoalDone(goalId: string, date: string, done: boolean): Promise<void>;
   removeGoal(goalId: string): Promise<void>;
+  updateGoal(id: string, patch: Partial<Pick<Goal, 'title' | 'days'>>): Promise<void>;
 
   // sections
   ensureDefaultSections(): Promise<void>;
@@ -24,7 +25,7 @@ export interface JournalRepository {
   moveSection(id: string, dir: -1 | 1): Promise<void>;
   removeSection(id: string): Promise<void>;
 
-    openSectionPage(sectionId: string): Promise<string>;
+  openSectionPage(sectionId: string): Promise<string>;
   getPage(id: string): Promise<Page | undefined>;
   savePage(id: string, content: unknown, plainText: string): Promise<void>;
 }
@@ -72,6 +73,10 @@ class LocalRepository implements JournalRepository {
       await db.goals.delete(goalId);
       await db.goalLogs.where('goalId').equals(goalId).delete();
     });
+  }
+
+  async updateGoal(id: string, patch: Partial<Pick<Goal, 'title' | 'days'>>) {
+    await db.goals.update(id, { ...patch, updatedAt: Date.now() });
   }
 
   // ---------- sections ----------
