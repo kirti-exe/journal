@@ -7,6 +7,7 @@ import TaskItem from '@tiptap/extension-task-item';
 import Placeholder from '@tiptap/extension-placeholder';
 import type { Page } from '@/types/models';
 import { repo } from '@/lib/db/repository';
+import { MoodPicker } from '../ui/MoodPicker';
 
 /** Loads a page, then mounts the editor. Give it key={pageId} so each page gets a fresh editor. */
 export function PageEditor({ pageId }: { pageId: string }) {
@@ -24,6 +25,7 @@ export function PageEditor({ pageId }: { pageId: string }) {
 
 function EditorBody({ page }: { page: Page }) {
   const [status, setStatus] = useState<'saved' | 'saving'>('saved');
+  const [mood, setMood] = useState(page.mood);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const pending = useRef<{ json: unknown; text: string } | null>(null);
 
@@ -63,6 +65,11 @@ function EditorBody({ page }: { page: Page }) {
         <h2 className="font-serif text-2xl">{page.title}</h2>
         <span className="text-xs text-muted" aria-live="polite">{status === 'saving' ? 'Saving…' : 'Saved'}</span>
       </div>
+      {page.date && (
+        <div className="mb-4">
+          <MoodPicker value={mood} onChange={(v) => { setMood(v); repo.setPageMood(page.id, v); }} />
+        </div>
+      )}
       <Toolbar editor={editor} />
       <EditorContent editor={editor} />
     </div>
