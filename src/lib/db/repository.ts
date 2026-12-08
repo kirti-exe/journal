@@ -28,6 +28,9 @@ export interface JournalRepository {
   openSectionPage(sectionId: string): Promise<string>;
   getPage(id: string): Promise<Page | undefined>;
   savePage(id: string, content: unknown, plainText: string): Promise<void>;
+
+  openDayPage(date: string): Promise<string>;
+  setPageMood(id: string, mood: Page['mood']): Promise<void>;
 }
 
 const uid = () => crypto.randomUUID();
@@ -146,30 +149,49 @@ class LocalRepository implements JournalRepository {
     });
   }
 
-    /** Returns the page id to show for a section, creating it if needed. */
+    /** Find or create the daily page for a date. Call inside a transaction. */
+  private async dailyPage(sectionId: string, date: string) {
+    const pages = await db.pages.where('sectionId').equals(sectionId).toArray();
+    const found = pages.find((p) => p.date === date);
+    if (found) return found.id;
+
+    const [y, m, d] = date.split('-').map(Number);
+    const title = new Date(y, m - 1, d).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
+    const page: Page = { ...this.newPage(sectionId, 'daily', title), date };
+    await db.pages.add(page);
+    return page.id;
+  }
+
+  /** Returns the page id to show for a section, creating it if needed. */
   async openSectionPage(sectionId: string) {
     const section = await db.sections.get(sectionId);
     if (!section) throw new Error('Section not found');
 
     return db.transaction('rw', db.pages, async () => {
-      if (section.kind === 'daily') {
-        // Daily Journal: one page per date. Find today's page, or start it.
-        const date = dateKey();
-        const pages = await db.pages.where('sectionId').equals(sectionId).toArray();
-        const today = pages.find((p) => p.date === date);
-        if (today) return today.id;
-        const title = new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
-        const page: Page = { ...this.newPage(sectionId, 'daily', title), date };
-        await db.pages.add(page);
-        return page.id;
-      }
-      // Every other section: its first page.
+      if (section.kind === 'daily') return this.dailyPage(sectionId, dateKey());
+
       const [first] = await db.pages.where('sectionId').equals(sectionId).sortBy('createdAt');
       if (first) return first.id;
       const page = this.newPage(sectionId, section.kind, section.title);
       await db.pages.add(page);
       return page.id;
     });
+  }
+
+  /** The daily page for any date (used by the calendar). */
+  async openDayPage(date: string) {
+    return db.transaction('rw', db.sections, db.pages, async () => {
+      let section = await db.sections.filter((s) => s.kind === 'daily').first();
+      if (!section) {
+        await this.addSection('daily');
+        section = await db.sections.filter((s) => s.kind === 'daily').first();
+      }
+      return this.dailyPage(section!.id, date);
+    });
+  }
+
+  async setPageMood(id: string, mood: Page['mood']) {
+    await db.pages.update(id, { mood, updatedAt: Date.now() });
   }
 
   async getPage(id: string) {

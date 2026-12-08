@@ -9,3 +9,11 @@ export function useGoalLogs() { return useLiveQuery(() => db.goalLogs.toArray(),
 export function useSections() {
     return useLiveQuery(() => db.sections.orderBy('order').toArray(), [], []);
 }
+
+export function usePagesBetween(from: string, to: string){
+    return useLiveQuery(() => db.pages.where('date').between(from, to, true, true).toArray(), [from, to], []);
+}
+
+export function useWorkoutLogsOn(date: string){
+    return useLiveQuery(() => db.workoutLogs.where('date').equals(date).toArray(), [date], []);
+}
