@@ -18,12 +18,12 @@ export function JournalShell() {
     repo.ensureDefaultSections();
   }, []);
 
-  const openSection = async (sectionId: string) => {
+  const show = async (getPageId: () => Promise<string>) => {
     try {
-      setPageId(await repo.openSectionPage(sectionId));
+      setPageId(await getPageId());
       setView('page');
     } catch (err) {
-      console.error('Could not open section:', err);
+      console.error('Could not open page:', err);
     }
   };
 
@@ -37,7 +37,8 @@ export function JournalShell() {
         view={view}
         pageId={pageId}
         onNavigate={setView}
-        onOpenSection={openSection}
+        onOpenSection={(id) => show(() => repo.openSectionPage(id))}
+        onOpenDay={(date) => show(() => repo.openDayPage(date))}
         onOpen={() => setOpen(true)}
         onClose={() => {
           setOpen(false);

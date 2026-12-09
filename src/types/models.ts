@@ -79,4 +79,4 @@ export interface StickyNote {
   updatedAt: number;
 }
 
-export type View = 'home' | 'goals' |'sections' | 'page';
+export type View = 'home' | 'goals' | 'calendar' | 'sections' | 'page';

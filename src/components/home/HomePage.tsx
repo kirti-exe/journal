@@ -1,6 +1,8 @@
 'use client';
+import { useState } from 'react';
 import type { User, View } from '@/types/models';
 import { useSections } from '@/hooks/useJournalData';
+import { dateKey, parseKey } from '@/lib/date';
 import { Book } from '../ui/Book';
 import { Button } from '../ui/Button';
 import { Cover } from '../cover/Cover';
@@ -10,6 +12,8 @@ import { StreakStats } from './StreakStats';
 import { GoalsToday } from './GoalsToday';
 import { SettingsMenu } from './SettingsMenu';
 import { GoalsManager } from '../goals/GoalsManager';
+import { CalendarGrid } from '../calendar/CalendarGrid';
+import { DayDetail } from '../calendar/DayDetail';
 import { SectionsList } from '../sections/SectionsList';
 import { NewSection } from '../sections/NewSection';
 import { PageEditor } from '../editor/PageEditor';
@@ -21,21 +25,28 @@ type Props = {
   pageId: string | null;
   onNavigate: (v: View) => void;
   onOpenSection: (sectionId: string) => void;
+  onOpenDay: (date: string) => void;
   onOpen: () => void;
   onClose: () => void;
 };
 
-export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, onOpen, onClose }: Props) {
+const firstOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
+
+export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, onOpenDay, onOpen, onClose }: Props) {
   const sections = useSections();
   const date = new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  // Calendar state lives here so it survives page turns.
+  const [selected, setSelected] = useState(dateKey());
+  const [month, setMonth] = useState(() => firstOf(new Date()));
 
   const reveal = open ? 'opacity-100 delay-700' : 'pointer-events-none opacity-0';
   const tab = 'bg-paper md:rounded-l-none md:border-l-0';
 
   const tabs = (
     <nav aria-label="Journal" className={`mt-4 flex gap-2 transition-opacity duration-300 md:mt-0 md:flex-col ${reveal}`}>
-      <Button disabled title="Coming in the next step" className={tab}>Calendar</Button>
       {view !== 'home' && <Button onClick={() => onNavigate('home')} className={tab}>Home</Button>}
+      {view !== 'calendar' && <Button onClick={() => onNavigate('calendar')} className={tab}>Calendar</Button>}
       {view !== 'goals' && <Button onClick={() => onNavigate('goals')} className={tab}>Goals</Button>}
       {view !== 'sections' && <Button onClick={() => onNavigate('sections')} className={tab}>Sections</Button>}
     </nav>
@@ -77,8 +88,22 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
     </section>
   );
 
+  const calendarLeft = (
+    <CalendarGrid
+      month={month}
+      selected={selected}
+      onSelect={setSelected}
+      onMonth={(n) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + n, 1))}
+      onToday={() => {
+        setSelected(dateKey());
+        setMonth(firstOf(new Date()));
+      }}
+    />
+  );
+
   const left =
     view === 'home' ? homeLeft
+    : view === 'calendar' ? calendarLeft
     : view === 'goals' ? <GoalsManager />
     : view === 'sections' ? <SectionsList sections={sections} onOpen={onOpenSection} />
     : pageId ? <PageEditor key={pageId} pageId={pageId} />
@@ -86,11 +111,12 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
 
   const right =
     view === 'home' ? homeRight
+    : view === 'calendar' ? <DayDetail date={selected} onOpenEntry={onOpenDay} />
     : view === 'goals' ? <GoalsToday />
     : view === 'sections' ? <NewSection />
     : switcher;
 
-  // Home is the front, Goals and Sections sit one level in, a page is deepest. Going to a lower number turns backward.
+  // Home is the front, Calendar/Goals/Sections sit one level in, a page is deepest.
   const rank = view === 'home' ? 0 : view === 'page' ? 2 : 1;
 
   return (
