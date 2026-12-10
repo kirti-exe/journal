@@ -1,6 +1,6 @@
 import { db } from './dexie';
 import { TEMPLATES } from '../templates';
-import type { User, Goal, GoalLog, Section, SectionKind, Page } from '@/types/models';
+import type { User, Goal, GoalLog, Section, SectionKind, Page, WorkoutSet, StickyNote } from '@/types/models';
 import { dateKey } from '../date';
 
 /**
@@ -24,6 +24,10 @@ export interface JournalRepository {
   updateSection(id: string, patch: Partial<Pick<Section, 'title' | 'color'>>): Promise<void>;
   moveSection(id: string, dir: -1 | 1): Promise<void>;
   removeSection(id: string): Promise<void>;
+
+  addWorkout(date: string, exercise: string, pageId?: string): Promise<void>;
+  updateWorkout(id: string, sets: WorkoutSet[]): Promise<void>;
+  removeWorkout(id: string): Promise<void>;
 
   openSectionPage(sectionId: string): Promise<string>;
   getPage(id: string): Promise<Page | undefined>;
@@ -149,7 +153,24 @@ class LocalRepository implements JournalRepository {
     });
   }
 
-    /** Find or create the daily page for a date. Call inside a transaction. */
+  async addWorkout(date: string, exercise: string, pageId?: string) {
+    const now = Date.now();
+    await db.workoutLogs.add({
+      id: uid(), pageId, date, exercise,
+      sets: [{ reps: 0, weight: 0}],
+      createdAt: now, updatedAt: now,
+    });
+  }
+
+  async updateWorkout(id: string, sets: WorkoutSet[]) {
+    await db.workoutLogs.update(id, { sets, updatedAt: Date.now() });
+  }
+
+  async removeWorkout(id: string){
+    await db.workoutLogs.delete(id);
+  }
+
+  /** Find or create the daily page for a date. Call inside a transaction. */
   private async dailyPage(sectionId: string, date: string) {
     const pages = await db.pages.where('sectionId').equals(sectionId).toArray();
     const found = pages.find((p) => p.date === date);

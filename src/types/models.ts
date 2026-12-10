@@ -64,6 +64,7 @@ export interface WorkoutLog {
   date: string;
   exercise: string;
   sets: WorkoutSet[];
+  createdAt: number;
   updatedAt: number;
 }
 
