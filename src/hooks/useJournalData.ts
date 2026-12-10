@@ -20,7 +20,7 @@ export function useWorkoutLogsOn(date: string){
 }
 
 /** Every exercise name you have ever logged (for suggestions and the chart picker). */
-export function useExerciseName() {
+export function useExerciseNames() {
     return useLiveQuery(
         () => db.workoutLogs.orderBy('exercise').uniqueKeys().then((k) => k as string[]),
         [],
@@ -28,7 +28,7 @@ export function useExerciseName() {
     );
 }
 
-export function useExerciseHistory(exercise: string){
+export function useExerciseHistory  (exercise: string){
     return useLiveQuery(
         () => (exercise ? db.workoutLogs.where('exercise').equals(exercise).sortBy('date') : Promise.resolve([] as WorkoutLog[])),
         [exercise],
