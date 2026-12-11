@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
 import type { User, View } from '@/types/models';
-import { useSections } from '@/hooks/useJournalData';
-import { dateKey, parseKey } from '@/lib/date';
+import { usePageKind, useSections } from '@/hooks/useJournalData';
+import { dateKey } from '@/lib/date';
 import { Book } from '../ui/Book';
 import { Button } from '../ui/Button';
 import { Cover } from '../cover/Cover';
@@ -17,6 +17,8 @@ import { DayDetail } from '../calendar/DayDetail';
 import { SectionsList } from '../sections/SectionsList';
 import { NewSection } from '../sections/NewSection';
 import { PageEditor } from '../editor/PageEditor';
+import { WorkoutLogger } from '../workout/WorkoutLogger';
+import { WorkoutProgress } from '../workout/WorkoutProgress';
 
 type Props = {
   user: User;
@@ -34,6 +36,7 @@ const firstOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 
 export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, onOpenDay, onOpen, onClose }: Props) {
   const sections = useSections();
+  const kind = usePageKind(pageId);
   const date = new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
 
   // Calendar state lives here so it survives page turns.
@@ -101,20 +104,28 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
     />
   );
 
+  // while the page's section is skill loading (a few ms), show nothing rather than the wrong screen.
+  const pageLeft = 
+    !pageId || !kind ? null
+    : kind === 'workout' ? <WorkoutLogger key={pageId} pageId={pageId} />
+    : <PageEditor key={pageId} pageId={pageId} />;
+
+  // Workout pages show the chart on the right. Use the Sections tab to switch sections.
+  const pageRight = kind === 'workout' ? <WorkoutProgress /> : switcher;
+
   const left =
     view === 'home' ? homeLeft
     : view === 'calendar' ? calendarLeft
     : view === 'goals' ? <GoalsManager />
     : view === 'sections' ? <SectionsList sections={sections} onOpen={onOpenSection} />
-    : pageId ? <PageEditor key={pageId} pageId={pageId} />
-    : null;
+    : pageLeft;
 
   const right =
     view === 'home' ? homeRight
     : view === 'calendar' ? <DayDetail date={selected} onOpenEntry={onOpenDay} />
     : view === 'goals' ? <GoalsToday />
     : view === 'sections' ? <NewSection />
-    : switcher;
+    : pageRight;
 
   // Home is the front, Calendar/Goals/Sections sit one level in, a page is deepest.
   const rank = view === 'home' ? 0 : view === 'page' ? 2 : 1;
