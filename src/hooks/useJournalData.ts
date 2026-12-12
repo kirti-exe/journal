@@ -2,7 +2,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db/dexie';
 import { repo } from '@/lib/db/repository';
-import { SectionKind, WorkoutLog } from '@/types/models';
+import type { SectionKind, StickyNote, WorkoutLog } from '@/types/models';
 
 export function useUser() { return useLiveQuery(() => repo.getUser(), []); }
 export function useGoals() { return useLiveQuery(() => db.goals.filter((g) => !g.archived).toArray(), [], []); }
@@ -44,4 +44,12 @@ export function usePageKind(pageId: string | null) {
         const section = page ? await db.sections.get(page.sectionId) : undefined;
         return section?.kind ?? null;
     }, [pageId]);
+}
+
+export function useStickyNotes(pageId: string){
+    return useLiveQuery(
+        () => db.stickyNotes.where('pageId').equals(pageId).toArray(),
+        [pageId],
+        [] as StickyNote[],
+    );
 }

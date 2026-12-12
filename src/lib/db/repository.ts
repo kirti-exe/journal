@@ -35,6 +35,13 @@ export interface JournalRepository {
 
   openDayPage(date: string): Promise<string>;
   setPageMood(id: string, mood: Page['mood']): Promise<void>;
+
+  addNote(pageId: string, at: { x: number; y: number }): Promise<void>;
+  updateNote(
+    id: string,
+    patch: Partial<Pick<StickyNote, 'text' | 'color' | 'x' | 'y' | 'w' | 'h' | 'z'>>,
+  ): Promise<void>;
+  removeNote(id: string): Promise<void>;
 }
 
 const uid = () => crypto.randomUUID();
@@ -168,6 +175,35 @@ class LocalRepository implements JournalRepository {
 
   async removeWorkout(id: string){
     await db.workoutLogs.delete(id);
+  }
+
+  async addNote(pageId: string, at: { x: number; y: number }){
+    const existing = await db.stickyNotes.where('pageId').equals(pageId).toArray();
+    const stagger = (existing.length % 6) * 28; // so a new note never lands exactly on the last one
+    await db.stickyNotes.add({
+      id: uid(),
+      pageId,
+      text: '',
+      color: 'b',
+      x: Math.max(0, at.x - stagger),
+      y: at.y + stagger,
+      w: 200,
+      h: 180,
+      rotation: Math.round((Math.random() * 6 - 3) * 10) / 10,
+      z: Math.max(0, ...existing.map((n) => n.z)) + 1,
+      updatedAt: Date.now(),
+    });
+  }
+
+  async updateNote(
+    id: string,
+    patch: Partial<Pick<StickyNote, 'text' | 'color' | 'x' | 'y' | 'w' | 'h' | 'z'>>,
+  ) {
+    await db.stickyNotes.update(id, { ...patch, updatedAt: Date.now() });
+  }
+
+  async removeNote(id: string){
+    await db.stickyNotes.delete(id);
   }
 
   /** Find or create the daily page for a date. Call inside a transaction. */
