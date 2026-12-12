@@ -46,10 +46,10 @@ export function usePageKind(pageId: string | null) {
     }, [pageId]);
 }
 
-export function useStickyNotes(pageId: string){
-    return useLiveQuery(
-        () => db.stickyNotes.where('pageId').equals(pageId).toArray(),
-        [pageId],
-        [] as StickyNote[],
-    );
+export function useStickyNotes(pageId: string) {
+  return useLiveQuery(
+    () => db.stickyNotes.where('pageId').equals(pageId).toArray(),
+    [pageId],
+    [] as StickyNote[],
+  );
 }

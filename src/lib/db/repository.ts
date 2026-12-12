@@ -177,7 +177,7 @@ class LocalRepository implements JournalRepository {
     await db.workoutLogs.delete(id);
   }
 
-  async addNote(pageId: string, at: { x: number; y: number }){
+    async addNote(pageId: string, at: { x: number; y: number }) {
     const existing = await db.stickyNotes.where('pageId').equals(pageId).toArray();
     const stagger = (existing.length % 6) * 28; // so a new note never lands exactly on the last one
     await db.stickyNotes.add({
@@ -189,7 +189,7 @@ class LocalRepository implements JournalRepository {
       y: at.y + stagger,
       w: 200,
       h: 180,
-      rotation: Math.round((Math.random() * 6 - 3) * 10) / 10,
+      rotation: Math.round((Math.random() * 6 - 3) * 10) / 10, // -3° to +3°
       z: Math.max(0, ...existing.map((n) => n.z)) + 1,
       updatedAt: Date.now(),
     });
@@ -202,7 +202,7 @@ class LocalRepository implements JournalRepository {
     await db.stickyNotes.update(id, { ...patch, updatedAt: Date.now() });
   }
 
-  async removeNote(id: string){
+  async removeNote(id: string) {
     await db.stickyNotes.delete(id);
   }
 

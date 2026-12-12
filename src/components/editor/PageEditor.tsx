@@ -8,6 +8,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import type { Page } from '@/types/models';
 import { repo } from '@/lib/db/repository';
 import { MoodPicker } from '../ui/MoodPicker';
+import { AddNoteButton, StickyLayer } from '../sticky/StickyNotes';
 
 /** Loads a page, then mounts the editor. Give it key={pageId} so each page gets a fresh editor. */
 export function PageEditor({ pageId }: { pageId: string }) {
@@ -26,6 +27,7 @@ export function PageEditor({ pageId }: { pageId: string }) {
 function EditorBody({ page }: { page: Page }) {
   const [status, setStatus] = useState<'saved' | 'saving'>('saved');
   const [mood, setMood] = useState(page.mood);
+  const wrap = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const pending = useRef<{ json: unknown; text: string } | null>(null);
 
@@ -60,18 +62,25 @@ function EditorBody({ page }: { page: Page }) {
   useEffect(() => () => { void flush(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div>
+    // `relative` makes this the anchor for the notes layer, so notes scroll with the page.
+    <div ref={wrap} className="relative">
       <div className="mb-6 flex items-baseline justify-between gap-4">
         <h2 className="font-serif text-2xl">{page.title}</h2>
-        <span className="text-xs text-muted" aria-live="polite">{status === 'saving' ? 'Saving…' : 'Saved'}</span>
+        <div className="flex items-baseline gap-4">
+          <AddNoteButton pageId={page.id} wrap={wrap} />
+          <span className="text-xs text-muted" aria-live="polite">{status === 'saving' ? 'Saving…' : 'Saved'}</span>
+        </div>
       </div>
+
       {page.date && (
         <div className="mb-4">
           <MoodPicker value={mood} onChange={(v) => { setMood(v); repo.setPageMood(page.id, v); }} />
         </div>
       )}
+
       <Toolbar editor={editor} />
       <EditorContent editor={editor} />
+      <StickyLayer pageId={page.id} />
     </div>
   );
 }
