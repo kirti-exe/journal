@@ -35,6 +35,7 @@ export interface Page {
   plainText: string;        // kept separately for full-text search
   mood?: 1 | 2 | 3 | 4 | 5;
   tags: string[];
+  carried?: boolean;        // true once this page's unfinsihed taks were carried forward
   createdAt: number;
   updatedAt: number;
 }
@@ -80,4 +81,6 @@ export interface StickyNote {
   updatedAt: number;
 }
 
-export type View = 'home' | 'goals' | 'calendar' | 'sections' | 'page';
+export type View = 'home' | 'goals' | 'calendar' | 'sections' | 'search' | 'page';
+
+export interface CarryOver { pageId: ID; title: string; tasks: string[] }

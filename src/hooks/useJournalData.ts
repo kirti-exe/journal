@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db/dexie';
 import { repo } from '@/lib/db/repository';
 import type { SectionKind, StickyNote, WorkoutLog } from '@/types/models';
+import { searchPages, type Hit } from '@/lib/search';
 
 export function useUser() { return useLiveQuery(() => repo.getUser(), []); }
 export function useGoals() { return useLiveQuery(() => db.goals.filter((g) => !g.archived).toArray(), [], []); }
@@ -52,4 +53,20 @@ export function useStickyNotes(pageId: string) {
     [pageId],
     [] as StickyNote[],
   );
+}
+
+export function useSearch(query: string, tag: string){
+    return useLiveQuery(() => searchPages(query, tag), [query, tag], [] as Hit[]);
+}
+
+export function useTagCounts(){
+    return useLiveQuery(
+        async () => {
+            const counts = new Map<string, number>();
+            await db.pages.each((p) => p.tags.forEach((t) => counts.set(t, (counts.get(t) ?? 0) + 1)));
+            return Array.from(counts, ([tag, n]) => ({ tag, n })).sort((a, b) => b.n - a.n || a.tag.localeCompare(b.tag));
+        },
+        [],
+        [] as { tag: string; n: number }[],
+    );
 }

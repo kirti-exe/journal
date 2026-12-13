@@ -9,6 +9,7 @@ import type { Page } from '@/types/models';
 import { repo } from '@/lib/db/repository';
 import { MoodPicker } from '../ui/MoodPicker';
 import { AddNoteButton, StickyLayer } from '../sticky/StickyNotes';
+import { TagEditor } from './TagEditor';
 
 /** Loads a page, then mounts the editor. Give it key={pageId} so each page gets a fresh editor. */
 export function PageEditor({ pageId }: { pageId: string }) {
@@ -77,6 +78,8 @@ function EditorBody({ page }: { page: Page }) {
           <MoodPicker value={mood} onChange={(v) => { setMood(v); repo.setPageMood(page.id, v); }} />
         </div>
       )}
+
+      <TagEditor pageId={page.id} initial={page.tags} />
 
       <Toolbar editor={editor} />
       <EditorContent editor={editor} />

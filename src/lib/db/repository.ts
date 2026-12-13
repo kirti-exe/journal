@@ -42,6 +42,8 @@ export interface JournalRepository {
     patch: Partial<Pick<StickyNote, 'text' | 'color' | 'x' | 'y' | 'w' | 'h' | 'z'>>,
   ): Promise<void>;
   removeNote(id: string): Promise<void>;
+
+  setPageTags(id: string, tags: string[]): Promise<void>;
 }
 
 const uid = () => crypto.randomUUID();
@@ -249,6 +251,10 @@ class LocalRepository implements JournalRepository {
 
   async setPageMood(id: string, mood: Page['mood']) {
     await db.pages.update(id, { mood, updatedAt: Date.now() });
+  }
+
+  async setPageTags(id: string, tags: string[]){
+    await db.pages.update(id, { tags, updatedAt: Date.now() });
   }
 
   async getPage(id: string) {
