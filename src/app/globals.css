@@ -37,7 +37,7 @@ body { font-family: var(--font-inter), system-ui, sans-serif; }
   --heat-0: transparent;
   --heat-1: color-mix(in srgb, var(--accent) 35%, #000);
   --heat-2: color-mix(in srgb, var(--accent) 55%, #000);
-  --heat-4: color-mix(in srgb, var(--accent) 78%, #000);
+  --heat-3: color-mix(in srgb, var(--accent) 78%, #000);
   --headt-4: var(--accent);
 }
 
