@@ -19,6 +19,7 @@ import { NewSection } from '../sections/NewSection';
 import { PageEditor } from '../editor/PageEditor';
 import { WorkoutLogger } from '../workout/WorkoutLogger';
 import { WorkoutProgress } from '../workout/WorkoutProgress';
+import { SearchPanel, TagCloud } from '../search/SearchPanel';
 
 type Props = {
   user: User;
@@ -28,20 +29,25 @@ type Props = {
   onNavigate: (v: View) => void;
   onOpenSection: (sectionId: string) => void;
   onOpenDay: (date: string) => void;
+  onOpenPage: (pageId: string) => void;
   onOpen: () => void;
   onClose: () => void;
 };
 
 const firstOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 
-export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, onOpenDay, onOpen, onClose }: Props) {
+export function HomePage({
+  user, open, view, pageId, onNavigate, onOpenSection, onOpenDay, onOpenPage, onOpen, onClose,
+}: Props) {
   const sections = useSections();
   const kind = usePageKind(pageId);
   const date = new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  // Calendar state lives here so it survives page turns.
+  // Calendar and search state live here so they survive page turns.
   const [selected, setSelected] = useState(dateKey());
   const [month, setMonth] = useState(() => firstOf(new Date()));
+  const [query, setQuery] = useState('');
+  const [tag, setTag] = useState('');
 
   const reveal = open ? 'opacity-100 delay-700' : 'pointer-events-none opacity-0';
   const tab = 'bg-paper md:rounded-l-none md:border-l-0';
@@ -52,6 +58,7 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
       {view !== 'calendar' && <Button onClick={() => onNavigate('calendar')} className={tab}>Calendar</Button>}
       {view !== 'goals' && <Button onClick={() => onNavigate('goals')} className={tab}>Goals</Button>}
       {view !== 'sections' && <Button onClick={() => onNavigate('sections')} className={tab}>Sections</Button>}
+      {view !== 'search' && <Button onClick={() => onNavigate('search')} className={tab}>Search</Button>}
     </nav>
   );
 
@@ -104,8 +111,8 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
     />
   );
 
-  // while the page's section is skill loading (a few ms), show nothing rather than the wrong screen.
-  const pageLeft = 
+  // While the page's section is still loading (a few ms), show nothing rather than the wrong screen.
+  const pageLeft =
     !pageId || !kind ? null
     : kind === 'workout' ? <WorkoutLogger key={pageId} pageId={pageId} />
     : <PageEditor key={pageId} pageId={pageId} />;
@@ -118,6 +125,7 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
     : view === 'calendar' ? calendarLeft
     : view === 'goals' ? <GoalsManager />
     : view === 'sections' ? <SectionsList sections={sections} onOpen={onOpenSection} />
+    : view === 'search' ? <SearchPanel query={query} onQuery={setQuery} tag={tag} onTag={setTag} onOpenPage={onOpenPage} />
     : pageLeft;
 
   const right =
@@ -125,9 +133,10 @@ export function HomePage({ user, open, view, pageId, onNavigate, onOpenSection, 
     : view === 'calendar' ? <DayDetail date={selected} onOpenEntry={onOpenDay} />
     : view === 'goals' ? <GoalsToday />
     : view === 'sections' ? <NewSection />
+    : view === 'search' ? <TagCloud tag={tag} onTag={setTag} />
     : pageRight;
 
-  // Home is the front, Calendar/Goals/Sections sit one level in, a page is deepest.
+  // Home is the front, everything else sits one level in, a page is deepest.
   const rank = view === 'home' ? 0 : view === 'page' ? 2 : 1;
 
   return (

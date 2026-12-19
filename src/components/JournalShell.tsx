@@ -39,6 +39,7 @@ export function JournalShell() {
         onNavigate={setView}
         onOpenSection={(id) => show(() => repo.openSectionPage(id))}
         onOpenDay={(date) => show(() => repo.openDayPage(date))}
+        onOpenPage={(id) => show(async () => id)}
         onOpen={() => setOpen(true)}
         onClose={() => {
           setOpen(false);

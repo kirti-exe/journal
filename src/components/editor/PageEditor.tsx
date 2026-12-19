@@ -10,6 +10,7 @@ import { repo } from '@/lib/db/repository';
 import { MoodPicker } from '../ui/MoodPicker';
 import { AddNoteButton, StickyLayer } from '../sticky/StickyNotes';
 import { TagEditor } from './TagEditor';
+import { DayTools } from './DayTools';
 
 /** Loads a page, then mounts the editor. Give it key={pageId} so each page gets a fresh editor. */
 export function PageEditor({ pageId }: { pageId: string }) {
@@ -80,7 +81,7 @@ function EditorBody({ page }: { page: Page }) {
       )}
 
       <TagEditor pageId={page.id} initial={page.tags} />
-
+      {page.date && <DayTools editor={editor} date={page.date} />}
       <Toolbar editor={editor} />
       <EditorContent editor={editor} />
       <StickyLayer pageId={page.id} />

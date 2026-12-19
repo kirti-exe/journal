@@ -1,7 +1,8 @@
 import { db } from './dexie';
 import { TEMPLATES } from '../templates';
-import type { User, Goal, GoalLog, Section, SectionKind, Page, WorkoutSet, StickyNote } from '@/types/models';
+import type { User, Goal, GoalLog, Section, SectionKind, Page, WorkoutSet, StickyNote, CarryOver } from '@/types/models';
 import { dateKey } from '../date';
+import { uncheckedTasks } from '../tasks';
 
 /**
  * The UI talks ONLY to this interface, never to Dexie directly.
@@ -44,6 +45,9 @@ export interface JournalRepository {
   removeNote(id: string): Promise<void>;
 
   setPageTags(id: string, tags: string[]): Promise<void>;
+
+  findCarryOver(date: string): Promise<CarryOver | null>;
+  makeCarried(pageId: string): Promise<void>;
 }
 
 const uid = () => crypto.randomUUID();
@@ -255,6 +259,21 @@ class LocalRepository implements JournalRepository {
 
   async setPageTags(id: string, tags: string[]){
     await db.pages.update(id, { tags, updatedAt: Date.now() });
+  }
+
+  /** The nearest earlier daily page that has unfinished tasks which were not carried yet. */
+  async findCarryOver(date: string): Promise<CarryOver | null> {
+    const earlier = await db.pages.where('date').below(date).reverse().limit(30).toArray();
+    for(const p of earlier){
+      if(p.carried) continue;
+      const tasks = uncheckedTasks(p.content);
+      if(tasks.length) return { pageId: p.id, title: p.title, tasks };
+    }
+    return null;
+  }
+
+  async markCarried(pageId: string){
+    await db.pages.update(pageId, { carried: true });
   }
 
   async getPage(id: string) {
