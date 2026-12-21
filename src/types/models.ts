@@ -81,6 +81,6 @@ export interface StickyNote {
   updatedAt: number;
 }
 
-export type View = 'home' | 'goals' | 'calendar' | 'sections' | 'search' | 'page';
+export type View = 'home' | 'goals' | 'calendar' | 'review' | 'sections' | 'search' | 'page';
 
 export interface CarryOver { pageId: ID; title: string; tasks: string[] }
