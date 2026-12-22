@@ -1,4 +1,7 @@
 'use client';
+import { useMemo } from 'react';
+import { dateKey } from '@/lib/date';
+import { addDays, computeReview } from '@/lib/review';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db/dexie';
 import { repo } from '@/lib/db/repository';
@@ -68,5 +71,25 @@ export function useTagCounts(){
         },
         [],
         [] as { tag: string; n: number }[],
+    );
+}
+
+export function useWorkoutLogsBetween(from: string, to: string){
+    return useLiveQuery(() => db.workoutLogs.where('date').between(from, to, true, true).toArray(), [from, to], [] as WorkoutLog[]);
+}
+
+/** Everything the weekly review shows, for the week starting on `start`. */
+export function useReview(start: Date){
+    const goals = useGoals();
+    const logs = useGoalLogs();
+    const from = dateKey(start);
+    const to = dateKey(addDays(start, 6));
+    const pages = usePagesBetween(from, to);
+    const workouts = useWorkoutLogsBetween(from, to);
+    return useMemo(
+        () => computeReview(goals, logs, pages, workouts, start),
+        // `from` stands in for `start`, because a  new Date object every render would recompute needlesslly
+        // eslint-disable-next-liine react-hooks/exhaustive-deps
+        [goals, logs, pages, workouts, from],
     );
 }
