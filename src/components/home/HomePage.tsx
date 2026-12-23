@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { User, View } from '@/types/models';
 import { usePageKind, useSections } from '@/hooks/useJournalData';
 import { dateKey } from '@/lib/date';
+import { addDays, startOfWeek } from '@/lib/review';
 import { Book } from '../ui/Book';
 import { Button } from '../ui/Button';
 import { Cover } from '../cover/Cover';
@@ -14,6 +15,8 @@ import { SettingsMenu } from './SettingsMenu';
 import { GoalsManager } from '../goals/GoalsManager';
 import { CalendarGrid } from '../calendar/CalendarGrid';
 import { DayDetail } from '../calendar/DayDetail';
+import { WeekReview } from '../review/WeekReview';
+import { GoalBreakdown } from '../review/GoalBreakdown';
 import { SectionsList } from '../sections/SectionsList';
 import { NewSection } from '../sections/NewSection';
 import { PageEditor } from '../editor/PageEditor';
@@ -43,9 +46,10 @@ export function HomePage({
   const kind = usePageKind(pageId);
   const date = new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  // Calendar and search state live here so they survive page turns.
+  // Calendar, review and search state live here so they survive page turns.
   const [selected, setSelected] = useState(dateKey());
   const [month, setMonth] = useState(() => firstOf(new Date()));
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState('');
 
@@ -57,6 +61,7 @@ export function HomePage({
       {view !== 'home' && <Button onClick={() => onNavigate('home')} className={tab}>Home</Button>}
       {view !== 'calendar' && <Button onClick={() => onNavigate('calendar')} className={tab}>Calendar</Button>}
       {view !== 'goals' && <Button onClick={() => onNavigate('goals')} className={tab}>Goals</Button>}
+      {view !== 'review' && <Button onClick={() => onNavigate('review')} className={tab}>Review</Button>}
       {view !== 'sections' && <Button onClick={() => onNavigate('sections')} className={tab}>Sections</Button>}
       {view !== 'search' && <Button onClick={() => onNavigate('search')} className={tab}>Search</Button>}
     </nav>
@@ -111,6 +116,14 @@ export function HomePage({
     />
   );
 
+  const reviewLeft = (
+    <WeekReview
+      start={weekStart}
+      onWeek={(n) => setWeekStart((s) => addDays(s, n * 7))}
+      onThisWeek={() => setWeekStart(startOfWeek(new Date()))}
+    />
+  );
+
   // While the page's section is still loading (a few ms), show nothing rather than the wrong screen.
   const pageLeft =
     !pageId || !kind ? null
@@ -124,6 +137,7 @@ export function HomePage({
     view === 'home' ? homeLeft
     : view === 'calendar' ? calendarLeft
     : view === 'goals' ? <GoalsManager />
+    : view === 'review' ? reviewLeft
     : view === 'sections' ? <SectionsList sections={sections} onOpen={onOpenSection} />
     : view === 'search' ? <SearchPanel query={query} onQuery={setQuery} tag={tag} onTag={setTag} onOpenPage={onOpenPage} />
     : pageLeft;
@@ -132,6 +146,7 @@ export function HomePage({
     view === 'home' ? homeRight
     : view === 'calendar' ? <DayDetail date={selected} onOpenEntry={onOpenDay} />
     : view === 'goals' ? <GoalsToday />
+    : view === 'review' ? <GoalBreakdown start={weekStart} />
     : view === 'sections' ? <NewSection />
     : view === 'search' ? <TagCloud tag={tag} onTag={setTag} />
     : pageRight;
